@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KUNG FU GTA - LOS ANGELES</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#000;overflow:hidden;font-family:Arial,sans-serif;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:10}
+#stats{background:rgba(0,0,0,.7);padding:10px;border-radius:10px;font-size:13px;line-height:1.6;border:2px solid #ffcc00}
+#minimapa{width:110px;height:110px;background:rgba(0,0,0,.7);border:2px solid #fff;border-radius:50%;position:relative;overflow:hidden}
+#playerDot{position:absolute;width:8px;height:8px;background:#ffcc00;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+#msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);padding:15px 25px;border-radius:15px;font-size:18px;font-weight:bold;text-align:center;display:none;z-index:20;border:2px solid #ffcc00}
+#telaInicio{position:fixed;inset:0;background:linear-gradient(#000,#1a0000);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;text-align:center;padding:20px}
+#telaInicio h1{font-size:42px;color:#ffcc00;text-shadow:0 0 20px #ff0000;margin-bottom:5px}
+#telaInicio p{color:#ccc;margin-bottom:15px}
+#btnJogar{background:#ffcc00;color:#000;border:none;padding:15px 40px;font-size:22px;font-weight:bold;border-radius:15px;cursor:pointer}
+#joy{position:fixed;left:15px;bottom:20px;width:115px;height:115px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.4);border-radius:50%;z-index:15;display:none}
+#joyBtn{position:absolute;width:50px;height:50px;background:#fff;border-radius:50%;top:32px;left:32px}
+#acoes{position:fixed;right:15px;bottom:20px;display:none;flex-direction:column;gap:10px;z-index:15}
+.btnAcao{width:65px;height:65px;border-radius:50%;border:3px solid #fff;font-size:28px;color:#fff;cursor:pointer}
+#btnSoco{background:#ff3333}
+#btnChute{background:#ff8800}
+#btnDefesa{background:#3388ff}
+#btnArma{background:#333}
+#btnCorrer{background:#00aa00}
+#loja{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:25;gap:12px;padding:20px}
+#loja h2{color:#ffcc00;font-size:28px}
+.itemLoja{background:#222;border:2px solid #ffcc00;padding:12px 20px;border-radius:12px;width:280px;display:flex;justify-content:space-between;align-items:center}
+.itemLoja button{background:#ffcc00;border:none;padding:8px 15px;border-radius:8px;font-weight:bold}
+#dano{position:fixed;inset:0;background:red;opacity:0;pointer-events:none;z-index:5}
+#combo{position:fixed;top:120px;right:15px;background:rgba(255,0,0,.8);padding:8px 15px;border-radius:10px;font-weight:bold;display:none;z-index:10}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud" style="display:none">
+<div id="stats">❤️ Vida: <span id="vida">100</span><br>💰 Dinheiro: $<span id="dinheiro">500</span><br>🥋 Kung Fu: <span id="nivel">1</span><br>🔫 Arma: <span id="armaAtual">Mãos</span><br>⭐ Procurado: <span id="procurado">0</span><br>🏙️ Los Angeles</div>
+<div id="minimapa"><div id="playerDot"></div></div>
+</div>
+<div id="msg"></div>
+<div id="combo">COMBO x2 🔥</div>
+<div id="dano"></div>
+<div id="telaInicio">
+<h1>🥋 KUNG FU GTA</h1>
+<h1 style="font-size:24px;color:#fff">LOS ANGELES</h1>
+<p>Explore a cidade inteira<br>Lute Kung Fu • Compre armas • Fuja da polícia<br>Entre na loja AMARELA pra comprar armas</p>
+<p style="color:#ffcc00">WASD / Joystick = Andar<br>Botões = Soco / Chute / Defesa</p>
+<button id="btnJogar" onclick="comecar()">▶ JOGAR</button>
+</div>
+<div id="joy"><div id="joyBtn"></div></div>
+<div id="acoes">
+<button class="btnAcao" id="btnSoco">👊</button>
+<button class="btnAcao" id="btnChute">🦵</button>
+<button class="btnAcao" id="btnDefesa">🛡️</button>
+<button class="btnAcao" id="btnArma">🔫</button>
+<button class="btnAcao" id="btnCorrer">🏃</button>
+</div>
+<div id="loja">
+<h2>🔫 LOJA DE ARMAS - AMMU-NATION</h2>
+<p>Dinheiro: $<span id="dinheiroLoja">500</span></p>
+<div class="itemLoja"><span>🔫 Pistola - $300</span><button onclick="comprarArma('Pistola',300,15)">Comprar</button></div>
+<div class="itemLoja"><span>🔫 Metralhadora - $800</span><button onclick="comprarArma('Metralhadora',800,30)">Comprar</button></div>
+<div class="itemLoja"><span>💥 Bazuca - $2000</span><button onclick="comprarArma('Bazuca',2000,80)">Comprar</button></div>
+<div class="itemLoja"><span>🥋 Roupa Kung Fu - $500</span><button onclick="comprarArma('Kung Fu Mestre',500,0)">Comprar</button></div>
+<div class="itemLoja"><span>❤️ Vida Cheia - $200</span><button onclick="comprarArma('Vida',200,0)">Comprar</button></div>
+<button onclick="fecharLoja()" style="background:#ff3333;color:#fff;border:none;padding:12px 30px;border-radius:10px;font-weight:bold;margin-top:10px">FECHAR LOJA ❌</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let scene,camera,renderer,jogando=false,dinheiro=500,vida=100,nivel=1,procurado=0,armaAtual='Mãos',danoArma=10;
+let joyX=0,joyY=0,yaw=0,pitch=-0.1,joyId=null,lookId=null,lastX=0,lastY=0;
+let inimigos=[],carros=[],predios=[],colisores=[],lojaPos={x:20,z:20},correndo=false,defendendo
+function criarPlayer(){
+  player=new THREE.Group();
+  let cab=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6),new THREE.MeshLambertMaterial({color:0xffcc99})); cab.position.y=1.9;
+  let faixa=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.15,0.65),new THREE.MeshLambertMaterial({color:0xff0000})); faixa.position.y=2.05;
+  let corpo=new THREE.Mesh(new THREE.BoxGeometry(0.8,1,0.5),new THREE.MeshLambertMaterial({color:0xffffff})); corpo.position.y=1.2;
+  let cinto=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.15,0.55),new THREE.MeshLambertMaterial({color:0xffcc00})); cinto.position.y=0.8;
+  bracoE=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.8,0.25),new THREE.MeshLambertMaterial({color:0xffcc99})); bracoE.position.set(-0.6,1.3,0.2);
+  bracoD=bracoE.clone(); bracoD.position.x=0.6;
+  pernaE=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.7,0.3),new THREE.MeshLambertMaterial({color:0x0000ff})); pernaE.position.set(-0.2,0.35,0);
+  pernaD=pernaE.clone(); pernaD.position.x=0.2;
+  let armaMesh=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.3,0.4),new THREE.MeshLambertMaterial({color:0x222222})); armaMesh.position.set(0.6,1,0.5); armaMesh.name='armaMesh'; armaMesh.visible=false;
+  player.add(cab,faixa,corpo,cinto,bracoE,bracoD,pernaE,pernaD,armaMesh);
+  player.traverse(o=>{if(o.isMesh) o.castShadow=true;});
+  player.position.set(0,0,10); scene.add(player);
+}
+function criarLojaArmas(){
+  let loja=new THREE.Group();
+  let base=new THREE.Mesh(new THREE.BoxGeometry(16,5,12),new THREE.MeshLambertMaterial({color:0xffcc00})); base.position.y=2.5;
+  let teto=new THREE.Mesh(new THREE.BoxGeometry(17,0.5,13),new THREE.MeshLambertMaterial({color:0x222222})); teto.position.y=5.2;
+  let placa=new THREE.Mesh(new THREE.BoxGeometry(10,1.5,0.3),new THREE.MeshBasicMaterial({color:0xff0000})); placa.position.set(0,4,6.1);
+  let porta=new THREE.Mesh(new THREE.BoxGeometry(3,3,0.2),new THREE.MeshLambertMaterial({color:0x333333})); porta.position.set(0,1.5,6.1);
+  loja.add(base,teto,placa,porta); loja.position.set(lojaPos.x,0,lojaPos.z); scene.add(loja);
+  colisores.push({x:lojaPos.x-7,z:lojaPos.z,w:1,d:6});
+  colisores.push({x:lojaPos.x+7,z:lojaPos.z,w:1,d:6});
+  colisores.push({x:lojaPos.x,z:lojaPos.z-6,w:8,d:1});
+  // Marcador da loja
+  let marcador=new THREE.Mesh(new THREE.CylinderGeometry(3,3,0.1),new THREE.MeshBasicMaterial({color:0xffff00,transparent:true,opacity:0.5})); marcador.position.set(lojaPos.x,0.1,lojaPos.z+10); scene.add(marcador);
+}
+function criarInimigos(){
+  for(let i=0;i<12;i++){
+    let inim=new THREE.Group();
+    let cab=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6),new THREE.MeshLambertMaterial({color:0xcc9966})); cab.position.y=1.9;
+    let corpo=new THREE.Mesh(new THREE.BoxGeometry(0.8,1,0.5),new THREE.MeshLambertMaterial({color:0x333333})); corpo.position.y=1.2;
+    let bE=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.8,0.25),new THREE.MeshLambertMaterial({color:0xcc9966})); bE.position.set(-0.6,1.3,0.2);
+    let bD=bE.clone(); bD.position.x=0.6;
+    let pE=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.7,0.3),new THREE.MeshLambertMaterial({color:0x111111})); pE.position.set(-0.2,0.35,0);
+    let pD=pE.clone(); pD.position.x=0.2;
+    inim.add(cab,corpo,bE,bD,pE,pD); inim.traverse(o=>{if(o.isMesh) o.castShadow=true;});
+    inim.position.set((Math.random()-0.5)*200,0,(Math.random()-0.5)*200);
+    inim.userData={vida:50, tipo: Math.random()<0.3 ? 'policia' : 'gangue'};
+    if(inim.userData.tipo==='policia') corpo.material.color.set(0x0000ff);
+    scene.add(inim); inimigos.push(inim);
+  }
+}
+function criarCarros(){
+  let coresCarro=[0xff0000,0x00ff00,0x0000ff,0xffff00,0xff00ff,0xffffff];
+  for(let i=0;i<15;i++){
+    let carro=new THREE.Group();
+    let corpo=new THREE.Mesh(new THREE.BoxGeometry(2,0.8,4),new THREE.MeshLambertMaterial({color:coresCarro[i%6]})); corpo.position.y=0.6;
+    let cabine=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,2),new THREE.MeshLambertMaterial({color:0x222222})); cabine.position.y=1.2;
+    let r1=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.3),new THREE.MeshLambertMaterial({color:0x000000})); r1.rotation.z=Math.PI/2; r1.position.set(-1,0.4,1.2);
+    let r2=r1.clone(); r2.position.x=1; let r3=r1.clone(); r3.position.z=-1.2; let r4=r2.clone(); r4.position.z=-1.2;
+    carro.add(corpo,cabine,r1,r2,r3,r4); carro.traverse(o=>{if(o.isMesh) o.castShadow=true;});
+    carro.position.set((Math.random()-0.5)*180,0,Math.floor(Math.random()*9)*40-160+5);
+    carro.rotation.y=Math.random()<0.5?0:Math.PI/2;
+    carro.userData={vel:0.3+Math.random()*0.4, dir:1};
+    scene.add(carro); carros.push(carro);
+  }
+}
+function soco(){
+  if(!jogando) return;
+  som(200,600,0.15); bracoD.rotation.x=-1.5; setTimeout(()=>bracoD.rotation.x=0,150);
+  combo++; tempoCombo=60;
+  document.getElementById('combo').style.display='block'; document.getElementById('combo').innerText='COMBO x'+combo+' 🔥';
+  let dano=10+combo*2+nivel*3;
+  inimigos.forEach((e,idx)=>{
+    if(e.position.distanceTo(player.position)<3){
+      e.userData.vida-=dano; e.position.y=0.1; e.rotation.z=0.3;
+      setTimeout(()=>{e.rotation.z=0; e.position.y=0;},200);
+      if(e.userData.vida<=0){ scene.remove(e); inimigos.splice(idx,1); dinheiro+=100; nivel++; procurado=Math.min(5,procurado+1); mostrarMsg('💀 Inimigo derrotado! +$100'); setTimeout(()=>criarInimigos(),3000); }
+    }
+  });
+  atualizarHUD();
+}
+function chute(){
+  if(!jogando) return;
+  som(150,500,0.2); pernaD.rotation.x=-1.2; setTimeout(()=>pernaD.rotation.x=0,200);
+  let dano=15+nivel*4;
+  inimigos.forEach((e,idx)=>{
+    if(e.position.distanceTo(player.position)<3.5){
+      e.userData.vida-=dano; e.position.add(new THREE.Vector3(player.position.x-e.position.x,0,player.position.z-e.position.z).normalize().multiplyScalar(-3));
+      if(e.userData.vida<=0){ scene.remove(e); inimigos.splice(idx,1); dinheiro+=
+// CONTROLES - JOYSTICK
+let joy=document.getElementById('joy'),joyBtn=document.getElementById('joyBtn');
+joy.addEventListener('touchstart',e=>{ e.preventDefault(); joyId=e.changedTouches[0].identifier; moverJoy(e); },{passive:false});
+joy.addEventListener('touchmove',e=>{ e.preventDefault(); moverJoy(e); },{passive:false});
+joy.addEventListener('touchend',()=>{ joyX=0; joyY=0; joyBtn.style.top='32px'; joyBtn.style.left='32px'; joyId=null; });
+function moverJoy(e){
+  let t=[...e.changedTouches].find(x=>x.identifier===joyId); if(!t) return;
+  let r=joy.getBoundingClientRect(); let dx=t.clientX-(r.left+57), dy=t.clientY-(r.top+57);
+  dx=Math.max(-32,Math.min(32,dx)); dy=Math.max(-32,Math.min(32,dy));
+  joyBtn.style.left=(32+dx)+'px'; joyBtn.style.top=(32+dy)+'px'; joyX=dx/32; joyY=dy/32;
+}
+document.addEventListener('touchstart',e=>{ for(let t of e.changedTouches){ if(t.clientX>innerWidth*0.4 && lookId===null && !t.target.closest('#acoes') && !t.target.closest('#loja')){ lookId=t.identifier; lastX=t.clientX; lastY=t.clientY; } } },{passive:true});
+document.addEventListener('touchmove',e=>{ for(let t of e.changedTouches){ if(t.identifier===lookId){ e.preventDefault(); yaw-=(t.clientX-lastX)*0.005; pitch-=(t.clientY-lastY)*0.003; pitch=Math.max(-0.5,Math.min(0.3,pitch)); lastX=t.clientX; lastY=t.clientY; } } },{passive:false});
+document.addEventListener('touchend',e=>{ for(let t of e.changedTouches){ if(t.identifier===lookId) lookId=null; } });
+document.addEventListener('keydown',e=>{ let k=e.key.toLowerCase(); if(k==='w') joyY=-1; if(k==='s') joyY=1; if(k==='a') joyX=-1; if(k==='d') joyX=1; if(k==='j') soco(); if(k==='k') chute(); if(k==='l') atirar(); if(k==='shift') correndo=true; });
+document.addEventListener('keyup',e=>{ let k=e.key.toLowerCase(); if(k==='w'||k==='s') joyY=0; if(k==='a'||k==='d') joyX=0; if(k==='shift') correndo=false; });
+document.getElementById('btnSoco').addEventListener('touchstart',e=>{ e.preventDefault(); soco(); },{passive:false});
+document.getElementById('btnChute').addEventListener('touchstart',e=>{ e.preventDefault(); chute(); },{passive:false});
+document.getElementById('btnDefesa').addEventListener('touchstart',e=>{ e.preventDefault(); defendendo=!defendendo; mostrarMsg(defendendo?'🛡️ DEFENDENDO!':'🛡️ Defesa desligada'); },{passive:false});
+document.getElementById('btnArma').addEventListener('touchstart',e=>{ e.preventDefault(); atirar(); },{passive:false});
+document.getElementById('btnCorrer').addEventListener('touchstart',e=>{ e.preventDefault(); correndo=!correndo; mostrarMsg(correndo?'🏃 CORRENDO!':'🚶 Andando'); },{passive:false});
+
+let tempo=0;
+function loop(){
+  requestAnimationFrame(loop); if(!jogando) return; tempo+=0.1;
+  // Movimento
+  let vel = correndo ? 0.35 : 0.18;
+  let frente=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(0,yaw,0));
+  let lado=new THREE.Vector3(1,0,0).applyEuler(new THREE.Euler(0,yaw,0));
+  let nx=player.position.x + (-joyY*frente.x + joyX*lado.x)*vel;
+  let nz=player.position.z + (-joyY*frente.z + joyX*lado.z)*vel;
+  if(!bateParede(nx,player.position.z)) player.position.x=nx;
+  if(!bateParede(player.position.x,nz)) player.position.z=nz;
+  player.position.x=Math.max(-190,Math.min(190,player.position.x));
+  player.position.z=Math.max(-190,Math.min(250,player.position.z));
+  if(Math.abs(joyX)>0.1||Math.abs(joyY)>0.1){
+    player.rotation.y=yaw;
+    bracoE.rotation.x=Math.sin(tempo*10)*0.5; bracoD.rotation.x=-Math.sin(tempo*10)*0.5;
+    pernaE.rotation.x=Math.sin(tempo*10)*0.6; pernaD.rotation.x=-Math.sin(tempo*10)*0.6;
+  } else { bracoE.rotation.x=0; bracoD.rotation.x=0; pernaE.rotation.x=0; pernaD.rotation.x=0; }
+  // Câmera atrás do player
+  let camPos=new THREE.Vector3(0,3.5,7).applyEuler(new THREE.Euler(pitch,yaw,0));
+  camera.position.lerp(player.position.clone().add(camPos),0.2);
+  camera.lookAt(player.position.x,player.position.y+1.5,player.position.z);
+  // Combo timer
+  if(tempoCombo>0){ tempoCombo--; if(tempoCombo===0){ combo=0; document.getElementById('combo').style.display='none'; } }
+  // Inimigos perseguem
+  inimigos.forEach(e=>{
+    let d=new THREE.Vector3().subVectors(player.position,e.position); d.y=0;
+    let dist=d.length();
+    if(dist<25 && dist>1.8){
+      d.normalize(); let ex=e.position.x+d.x*0.08; let ez=e.position.z+d.z*0.08;
+      if(!bateParede(ex,e.position.z)) e.position.x=ex;
+      if(!bateParede(e.position.x,ez)) e.position.z=ez;
+      e.lookAt(player.position.x,e.position.y,player.position.z);
+      e.children.forEach((c,i)=>{ if(i>=4) c.rotation.x=Math.sin(tempo*8)*0.4; });
+    } else if(dist<=1.8){
+      if(!defendendo){
+        vida-=0.3; atualizarHUD();
+        document.getElementById('dano').style.opacity=0.4; setTimeout(()=>document.getElementById('dano').style.opacity=0,100);
+        if(vida<=0){ jogando=false; alert('💀 VOCÊ MORREU! Dinheiro final: $'+dinheiro+'\nRecarrega a página pra
